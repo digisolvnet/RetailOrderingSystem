@@ -1,0 +1,48 @@
+<div class="product-container">
+  <h2>Our Menu</h2>
+  
+  <div class="filters">
+    <mat-form-field appearance="outline">
+      <mat-label>Search</mat-label>
+      <input matInput [(ngModel)]="searchQuery" placeholder="Pizza, Coke...">
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Category</mat-label>
+      <mat-select [(ngModel)]="selectedCategory">
+        <mat-option value="">All</mat-option>
+        <mat-option *ngFor="let cat of categories" [value]="cat">{{cat}}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Sort By</mat-label>
+      <mat-select [(ngModel)]="sortOrder">
+        <mat-option value="">Default</mat-option>
+        <mat-option value="asc">Price: Low to High</mat-option>
+        <mat-option value="desc">Price: High to Low</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="product-grid">
+    <mat-card class="product-card" *ngFor="let product of filteredProducts">
+      <img mat-card-image [src]="product.imageUrl" [alt]="product.name" class="product-img">
+      <mat-card-header>
+        <mat-card-title>{{product.name}}</mat-card-title>
+        <mat-card-subtitle>{{product.categoryName}} | {{product.brandName}}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <p class="desc">{{product.description}}</p>
+        <h3 class="price">{{product.price | currency}}</h3>
+      </mat-card-content>
+      <mat-card-actions>
+        <button mat-raised-button color="primary" (click)="addToCart(product)" [disabled]="product.stockQuantity <= 0">
+          <mat-icon>add_shopping_cart</mat-icon> Add
+        </button>
+        <span *ngIf="product.stockQuantity <= 0" class="out-of-stock">Out of Stock</span>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+</div>

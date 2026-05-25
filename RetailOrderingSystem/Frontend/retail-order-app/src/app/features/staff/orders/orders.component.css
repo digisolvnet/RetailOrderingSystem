@@ -1,0 +1,18 @@
+.orders-container {
+  padding: 20px;
+}
+
+table {
+  width: 100%;
+}
+
+.status-select {
+  width: 150px;
+  margin-top: 15px;
+}
+
+.empty-state {
+  padding: 30px;
+  text-align: center;
+  color: #666;
+}

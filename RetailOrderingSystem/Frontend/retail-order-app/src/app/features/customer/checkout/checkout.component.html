@@ -1,0 +1,29 @@
+<div class="checkout-container">
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>Checkout</mat-card-title>
+      <mat-card-subtitle>Review your order</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <mat-list>
+        <mat-list-item *ngFor="let item of items">
+          <span matListItemTitle>{{item.product.name}} x {{item.quantity}}</span>
+          <span matListItemLine>{{(item.product.price * item.quantity) | currency}}</span>
+        </mat-list-item>
+      </mat-list>
+
+      <div class="total-section">
+        <h3>Total Amount: {{total | currency}}</h3>
+      </div>
+    </mat-card-content>
+
+    <mat-card-actions align="end">
+      <button mat-button routerLink="/cart">Back to Cart</button>
+      <button mat-raised-button color="primary" (click)="placeOrder()" [disabled]="loading || items.length === 0">
+        <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
+        <span *ngIf="!loading">Confirm Order</span>
+      </button>
+    </mat-card-actions>
+  </mat-card>
+</div>

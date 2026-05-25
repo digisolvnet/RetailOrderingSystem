@@ -1,0 +1,41 @@
+<div class="cart-container">
+  <h2>Your Cart</h2>
+
+  <ng-container *ngIf="items.length > 0; else emptyCart">
+    <mat-card class="cart-card">
+      <mat-list>
+        <ng-container *ngFor="let item of items; let last = last">
+          <mat-list-item class="cart-item">
+            <img matListItemAvatar [src]="item.product.imageUrl" alt="Product Image">
+            <h3 matListItemTitle>{{item.product.name}}</h3>
+            <p matListItemLine>{{item.product.price | currency}}</p>
+            
+            <div class="actions">
+              <button mat-icon-button color="primary" (click)="decreaseQuantity(item)"><mat-icon>remove</mat-icon></button>
+              <span class="quantity">{{item.quantity}}</span>
+              <button mat-icon-button color="primary" (click)="increaseQuantity(item)"><mat-icon>add</mat-icon></button>
+              
+              <span class="item-total">{{(item.product.price * item.quantity) | currency}}</span>
+              
+              <button mat-icon-button color="warn" (click)="removeItem(item)"><mat-icon>delete</mat-icon></button>
+            </div>
+          </mat-list-item>
+          <mat-divider *ngIf="!last"></mat-divider>
+        </ng-container>
+      </mat-list>
+
+      <div class="cart-summary">
+        <h3>Total: {{total | currency}}</h3>
+        <button mat-raised-button color="primary" routerLink="/checkout" class="checkout-btn">Proceed to Checkout</button>
+      </div>
+    </mat-card>
+  </ng-container>
+
+  <ng-template #emptyCart>
+    <div class="empty-state">
+      <mat-icon class="empty-icon">shopping_cart</mat-icon>
+      <p>Your cart is empty.</p>
+      <button mat-raised-button color="primary" routerLink="/">Browse Menu</button>
+    </div>
+  </ng-template>
+</div>

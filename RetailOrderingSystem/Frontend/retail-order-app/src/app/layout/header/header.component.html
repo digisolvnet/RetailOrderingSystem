@@ -1,0 +1,29 @@
+<mat-toolbar color="primary" class="header-toolbar">
+  <span class="logo" routerLink="/">🍕 RetailOrder</span>
+  <span class="spacer"></span>
+
+  <div class="nav-links">
+    <a mat-button routerLink="/">Menu</a>
+    
+    <ng-container *ngIf="authService.currentUser$ | async as user; else loginTpl">
+      
+      <a mat-button *ngIf="user.role === 'Admin'" routerLink="/admin">Dashboard</a>
+      <a mat-button *ngIf="user.role === 'Staff' || user.role === 'Admin'" routerLink="/staff">Orders</a>
+      <a mat-button routerLink="/order-history">My Orders</a>
+      
+      <button mat-icon-button routerLink="/cart" class="cart-btn">
+        <mat-icon [matBadge]="cartItemCount" matBadgeColor="warn" [matBadgeHidden]="cartItemCount === 0">shopping_cart</mat-icon>
+      </button>
+
+      <button mat-button (click)="logout()">Logout ({{user.username}})</button>
+    </ng-container>
+    
+    <ng-template #loginTpl>
+      <button mat-icon-button routerLink="/cart" class="cart-btn">
+        <mat-icon [matBadge]="cartItemCount" matBadgeColor="warn" [matBadgeHidden]="cartItemCount === 0">shopping_cart</mat-icon>
+      </button>
+      <a mat-button routerLink="/login">Login</a>
+      <a mat-raised-button color="accent" routerLink="/register">Register</a>
+    </ng-template>
+  </div>
+</mat-toolbar>

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RetailOrder.Api/RetailOrder.Api.csproj" />
+  <Project Path="RetailOrder.Core/RetailOrder.Core.csproj" />
+  <Project Path="RetailOrder.Infrastructure/RetailOrder.Infrastructure.csproj" />
+  <Project Path="RetailOrder.Services/RetailOrder.Services.csproj" />
+</Solution>

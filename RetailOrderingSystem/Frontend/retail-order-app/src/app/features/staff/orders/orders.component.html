@@ -1,0 +1,59 @@
+<div class="orders-container">
+  <h2>Manage Orders (Staff)</h2>
+
+  <mat-card>
+    <table mat-table [dataSource]="orders" class="mat-elevation-z2" *ngIf="orders.length > 0; else noOrders">
+      
+      <!-- ID Column -->
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef> Order # </th>
+        <td mat-cell *matCellDef="let element"> {{element.id}} </td>
+      </ng-container>
+
+      <!-- Date Column -->
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef> Date </th>
+        <td mat-cell *matCellDef="let element"> {{element.orderDate | date:'short'}} </td>
+      </ng-container>
+
+      <!-- Amount Column -->
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef> Total </th>
+        <td mat-cell *matCellDef="let element"> {{element.totalAmount | currency}} </td>
+      </ng-container>
+
+      <!-- Items Column -->
+      <ng-container matColumnDef="items">
+        <th mat-header-cell *matHeaderCellDef> Items </th>
+        <td mat-cell *matCellDef="let element"> 
+          <span *ngFor="let item of element.items; let last = last">
+            {{item.productName}} ({{item.quantity}}){{!last ? ', ' : ''}}
+          </span>
+        </td>
+      </ng-container>
+
+      <!-- Status Column -->
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef> Status </th>
+        <td mat-cell *matCellDef="let element"> 
+          <mat-form-field appearance="outline" class="status-select">
+            <mat-select [(ngModel)]="element.status" (selectionChange)="updateStatus(element.id, $event.value)">
+              <mat-option *ngFor="let status of statusList" [value]="status.value">
+                {{status.name}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <ng-template #noOrders>
+      <div class="empty-state">
+        <p>No orders found.</p>
+      </div>
+    </ng-template>
+  </mat-card>
+</div>
