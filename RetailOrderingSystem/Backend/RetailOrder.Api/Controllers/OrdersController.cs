@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using RetailOrder.Api.Hubs;
 using RetailOrder.Core.DTOs;
 using RetailOrder.Core.Enums;
 using RetailOrder.Core.Interfaces;
@@ -15,10 +17,12 @@ namespace RetailOrder.Api.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly IOrderService _orderService;
+        private readonly IHubContext<StoreHub> _hub;
 
-        public OrdersController(IOrderService orderService)
+        public OrdersController(IOrderService orderService, IHubContext<StoreHub> hub)
         {
             _orderService = orderService;
+            _hub = hub;
         }
 
         [HttpPost]
@@ -26,6 +30,7 @@ namespace RetailOrder.Api.Controllers
         {
             // For hackathon simplicity, we might get user id from DTO or Claims
             var order = await _orderService.CreateOrderAsync(createOrderDto);
+            await _hub.Clients.All.SendAsync("OrdersUpdated");
             return CreatedAtAction(nameof(GetOrderById), new { id = order.Id }, order);
         }
 
@@ -58,6 +63,7 @@ namespace RetailOrder.Api.Controllers
         {
             var success = await _orderService.UpdateOrderStatusAsync(id, newStatus);
             if (!success) return NotFound();
+            await _hub.Clients.All.SendAsync("OrdersUpdated");
             return NoContent();
         }
     }

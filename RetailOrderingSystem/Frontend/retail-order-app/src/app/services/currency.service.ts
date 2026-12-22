@@ -16,6 +16,12 @@ export class CurrencyService {
     return this.currencySubject.value;
   }
 
+  setLocalCurrency(currencyCode: string): void {
+    if (currencyCode) {
+      this.currencySubject.next(currencyCode);
+    }
+  }
+
   loadCurrency(): void {
     this.http.get<{ currencyCode: string }>(`${environment.apiUrl}/settings/currency`).subscribe({
       next: (res) => {

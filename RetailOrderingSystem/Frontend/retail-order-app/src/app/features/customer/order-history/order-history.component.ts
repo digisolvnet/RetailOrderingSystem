@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
@@ -9,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { OrderService } from '../../../services/order.service';
 import { AuthService } from '../../../services/auth.service';
+import { RealtimeService } from '../../../services/realtime.service';
 import { Order, OrderStatus } from '../../../models/order.model';
 import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
@@ -29,17 +31,31 @@ import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
   templateUrl: './order-history.component.html',
   styleUrls: ['./order-history.component.css']
 })
-export class OrderHistoryComponent implements OnInit {
+export class OrderHistoryComponent implements OnInit, OnDestroy {
   orders: Order[] = [];
   filteredOrders: Order[] = [];
   displayedColumns: string[] = ['tokenNumber', 'date', 'amount', 'status', 'items'];
   OrderStatus = OrderStatus;
   selectedDate = '';
   searchToken = '';
+  private sub = new Subscription();
 
-  constructor(private orderService: OrderService, private authService: AuthService) {}
+  constructor(
+    private orderService: OrderService,
+    private authService: AuthService,
+    private realtimeService: RealtimeService
+  ) {}
 
   ngOnInit() {
+    this.loadOrders();
+    this.sub.add(
+      this.realtimeService.ordersUpdated$.subscribe(() => {
+        this.loadOrders();
+      })
+    );
+  }
+
+  loadOrders() {
     const user = this.authService.currentUserValue;
     if (user) {
       this.orderService.getOrdersForUser(user.id).subscribe(data => {
@@ -47,6 +63,10 @@ export class OrderHistoryComponent implements OnInit {
         this.applyFilter();
       });
     }
+  }
+
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 
   applyFilter() {

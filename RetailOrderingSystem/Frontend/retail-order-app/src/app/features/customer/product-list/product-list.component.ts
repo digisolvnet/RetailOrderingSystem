@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ProductService } from '../../../services/product.service';
 import { CartService } from '../../../services/cart.service';
+import { RealtimeService } from '../../../services/realtime.service';
 import { Product } from '../../../models/product.model';
 import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
@@ -23,25 +25,40 @@ import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.css']
 })
-export class ProductListComponent implements OnInit {
+export class ProductListComponent implements OnInit, OnDestroy {
   products: Product[] = [];
 
   searchQuery = '';
   selectedCategory = '';
   sortOrder = '';
   categories: string[] = [];
+  private sub = new Subscription();
 
   constructor(
     private productService: ProductService,
     private cartService: CartService,
+    private realtimeService: RealtimeService,
     private snackBar: MatSnackBar
   ) {}
 
   ngOnInit() {
+    this.loadProducts();
+    this.sub.add(
+      this.realtimeService.menuUpdated$.subscribe(() => {
+        this.loadProducts();
+      })
+    );
+  }
+
+  loadProducts() {
     this.productService.getAllProducts().subscribe(data => {
       this.products = data;
       this.categories = [...new Set(data.map(p => p.categoryName))];
     });
+  }
+
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 
   get filteredProducts(): Product[] {

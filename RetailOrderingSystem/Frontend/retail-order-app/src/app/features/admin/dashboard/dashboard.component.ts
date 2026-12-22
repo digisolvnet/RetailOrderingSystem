@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,6 +12,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { OrderService } from '../../../services/order.service';
 import { ProductService } from '../../../services/product.service';
 import { CurrencyService } from '../../../services/currency.service';
+import { RealtimeService } from '../../../services/realtime.service';
 import { Order } from '../../../models/order.model';
 import { LookupItem, Product, SaveProduct } from '../../../models/product.model';
 import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
@@ -33,7 +35,7 @@ import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   orders: Order[] = [];
   filteredOrders: Order[] = [];
   totalRevenue: number = 0;
@@ -41,6 +43,7 @@ export class DashboardComponent implements OnInit {
   displayedColumns: string[] = ['tokenNumber', 'date', 'amount', 'status'];
   orderSearchDate = '';
   orderSearchToken = '';
+  private sub = new Subscription();
 
   products: Product[] = [];
   menuColumns: string[] = ['name', 'category', 'brand', 'price', 'stock', 'actions'];
@@ -65,26 +68,49 @@ export class DashboardComponent implements OnInit {
     private orderService: OrderService,
     private productService: ProductService,
     private currencyService: CurrencyService,
+    private realtimeService: RealtimeService,
     private snackBar: MatSnackBar
   ) {}
 
   ngOnInit() {
-    this.currencyService.currencyCode$.subscribe(code => {
-      this.selectedCurrency = code;
+    this.sub.add(
+      this.currencyService.currencyCode$.subscribe(code => {
+        this.selectedCurrency = code;
+      })
+    );
+
+    this.loadOrders();
+    this.loadProducts();
+
+    this.sub.add(
+      this.realtimeService.ordersUpdated$.subscribe(() => {
+        this.loadOrders();
+      })
+    );
+    this.sub.add(
+      this.realtimeService.menuUpdated$.subscribe(() => {
+        this.loadProducts();
+      })
+    );
+
+    this.productService.getLookups().subscribe(lookups => {
+      this.categories = lookups.categories;
+      this.brands = lookups.brands;
+      this.packagings = lookups.packagings;
     });
+  }
+
+  loadOrders() {
     this.orderService.getAllOrders().subscribe(data => {
       this.orders = data;
       this.totalOrders = data.length;
       this.totalRevenue = data.reduce((acc, order) => acc + order.totalAmount, 0);
       this.applyOrderFilter();
     });
+  }
 
-    this.loadProducts();
-    this.productService.getLookups().subscribe(lookups => {
-      this.categories = lookups.categories;
-      this.brands = lookups.brands;
-      this.packagings = lookups.packagings;
-    });
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 
   applyOrderFilter() {

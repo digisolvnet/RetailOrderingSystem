@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using RetailOrder.Api.Hubs;
 using RetailOrder.Core.DTOs;
 using RetailOrder.Core.Interfaces;
 using System;
@@ -18,11 +20,13 @@ namespace RetailOrder.Api.Controllers
     {
         private readonly IProductService _productService;
         private readonly IWebHostEnvironment _env;
+        private readonly IHubContext<StoreHub> _hub;
 
-        public ProductsController(IProductService productService, IWebHostEnvironment env)
+        public ProductsController(IProductService productService, IWebHostEnvironment env, IHubContext<StoreHub> hub)
         {
             _productService = productService;
             _env = env;
+            _hub = hub;
         }
 
         [HttpGet]
@@ -51,6 +55,7 @@ namespace RetailOrder.Api.Controllers
         public async Task<ActionResult<ProductDto>> CreateProduct([FromBody] SaveProductDto dto)
         {
             var created = await _productService.CreateProductAsync(dto);
+            await _hub.Clients.All.SendAsync("MenuUpdated");
             return CreatedAtAction(nameof(GetProductById), new { id = created.Id }, created);
         }
 
@@ -60,6 +65,7 @@ namespace RetailOrder.Api.Controllers
         {
             var updated = await _productService.UpdateProductAsync(id, dto);
             if (updated == null) return NotFound();
+            await _hub.Clients.All.SendAsync("MenuUpdated");
             return Ok(updated);
         }
 
@@ -69,6 +75,7 @@ namespace RetailOrder.Api.Controllers
         {
             var deleted = await _productService.DeleteProductAsync(id);
             if (!deleted) return NotFound();
+            await _hub.Clients.All.SendAsync("MenuUpdated");
             return NoContent();
         }
 

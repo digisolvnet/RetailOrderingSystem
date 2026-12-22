@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './layout/header/header.component';
 import { CurrencyService } from './services/currency.service';
+import { RealtimeService } from './services/realtime.service';
 
 @Component({
   selector: 'app-root',
@@ -13,9 +14,16 @@ import { CurrencyService } from './services/currency.service';
 export class AppComponent implements OnInit {
   title = 'retail-order-app';
 
-  constructor(private currencyService: CurrencyService) {}
+  constructor(
+    private currencyService: CurrencyService,
+    private realtimeService: RealtimeService
+  ) {}
 
   ngOnInit() {
     this.currencyService.loadCurrency();
+    this.realtimeService.connect();
+    this.realtimeService.currencyUpdated$.subscribe(code => {
+      this.currencyService.setLocalCurrency(code);
+    });
   }
 }

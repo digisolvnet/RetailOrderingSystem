@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using RetailOrder.Api.Hubs;
 using RetailOrder.Core.Entities;
 using RetailOrder.Infrastructure.Data;
 using System.Linq;
@@ -13,11 +15,13 @@ namespace RetailOrder.Api.Controllers
     public class SettingsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly IHubContext<StoreHub> _hub;
         private static readonly string[] AllowedCurrencies = { "USD", "INR", "EUR", "GBP", "AED" };
 
-        public SettingsController(ApplicationDbContext context)
+        public SettingsController(ApplicationDbContext context, IHubContext<StoreHub> hub)
         {
             _context = context;
+            _hub = hub;
         }
 
         [HttpGet("currency")]
@@ -47,6 +51,7 @@ namespace RetailOrder.Api.Controllers
             }
 
             await _context.SaveChangesAsync();
+            await _hub.Clients.All.SendAsync("CurrencyUpdated", setting.CurrencyCode);
             return Ok(new { currencyCode = setting.CurrencyCode });
         }
     }

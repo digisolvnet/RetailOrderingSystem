@@ -1,5 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subscription } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatSelectModule } from '@angular/material/select';
@@ -8,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { OrderService } from '../../../services/order.service';
+import { RealtimeService } from '../../../services/realtime.service';
 import { Order, OrderStatus } from '../../../models/order.model';
 import { FormsModule } from '@angular/forms';
 import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
@@ -19,12 +21,13 @@ import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
   templateUrl: './orders.component.html',
   styleUrls: ['./orders.component.css']
 })
-export class OrdersComponent implements OnInit {
+export class OrdersComponent implements OnInit, OnDestroy {
   orders: Order[] = [];
   filteredOrders: Order[] = [];
   displayedColumns: string[] = ['tokenNumber', 'date', 'amount', 'items', 'status'];
   selectedDate = '';
   searchToken = '';
+  private sub = new Subscription();
   
   statusList = [
     { value: OrderStatus.Pending, name: 'Pending' },
@@ -34,10 +37,23 @@ export class OrdersComponent implements OnInit {
     { value: OrderStatus.Cancelled, name: 'Cancelled' }
   ];
 
-  constructor(private orderService: OrderService, private snackBar: MatSnackBar) {}
+  constructor(
+    private orderService: OrderService,
+    private realtimeService: RealtimeService,
+    private snackBar: MatSnackBar
+  ) {}
 
   ngOnInit() {
     this.loadOrders();
+    this.sub.add(
+      this.realtimeService.ordersUpdated$.subscribe(() => {
+        this.loadOrders();
+      })
+    );
+  }
+
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 
   loadOrders() {

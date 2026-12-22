@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RetailOrder.Core.Interfaces;
 using RetailOrder.Api.Data;
+using RetailOrder.Api.Hubs;
 using RetailOrder.Infrastructure.Data;
 using RetailOrder.Infrastructure.Repositories;
 using RetailOrder.Services.Implementations;
@@ -12,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApiDocument(config =>
 {
@@ -60,7 +62,8 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAngularApp",
         builder => builder.WithOrigins("http://localhost:4200")
                           .AllowAnyMethod()
-                          .AllowAnyHeader());
+                          .AllowAnyHeader()
+                          .AllowCredentials());
 });
 
 var app = builder.Build();
@@ -82,6 +85,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<StoreHub>("/hubs/store");
 
 using (var scope = app.Services.CreateScope())
 {
