@@ -1,5 +1,17 @@
 <div class="dashboard-container">
-  <h2>Admin Dashboard</h2>
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Admin Dashboard</h2>
+
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <mat-form-field appearance="outline" style="margin-bottom: -1.25em; width: 240px;">
+        <mat-label>Store Currency</mat-label>
+        <mat-select [(ngModel)]="selectedCurrency">
+          <mat-option *ngFor="let c of currencies" [value]="c.code">{{c.label}}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <button mat-raised-button color="primary" (click)="saveCurrency()">Save Currency</button>
+    </div>
+  </div>
 
   <div class="stats-row">
     <mat-card class="stat-card">
@@ -16,7 +28,7 @@
         <mat-card-title>Total Revenue</mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <h1 class="stat-number">{{totalRevenue | currency}}</h1>
+        <h1 class="stat-number">{{totalRevenue | storeCurrency}}</h1>
       </mat-card-content>
     </mat-card>
   </div>
@@ -26,11 +38,25 @@
       <mat-card-title>Recent Orders</mat-card-title>
     </mat-card-header>
     <mat-card-content>
-      <table mat-table [dataSource]="orders">
-        
-        <ng-container matColumnDef="id">
-          <th mat-header-cell *matHeaderCellDef> ID </th>
-          <td mat-cell *matCellDef="let element"> {{element.id}} </td>
+      <div style="display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
+        <mat-form-field appearance="outline">
+          <mat-label>Search by Date</mat-label>
+          <input matInput type="date" [(ngModel)]="orderSearchDate" (change)="applyOrderFilter()" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Order / Token #</mat-label>
+          <input matInput [(ngModel)]="orderSearchToken" (input)="applyOrderFilter()" placeholder="e.g. 1" />
+        </mat-form-field>
+
+        <button mat-stroked-button (click)="clearOrderFilter()" *ngIf="orderSearchDate || orderSearchToken">Clear</button>
+      </div>
+
+      <table mat-table [dataSource]="filteredOrders">
+
+        <ng-container matColumnDef="tokenNumber">
+          <th mat-header-cell *matHeaderCellDef> Order / Token # </th>
+          <td mat-cell *matCellDef="let element"> <strong>#{{element.tokenNumber}}</strong> </td>
         </ng-container>
 
         <ng-container matColumnDef="date">
@@ -40,7 +66,7 @@
 
         <ng-container matColumnDef="amount">
           <th mat-header-cell *matHeaderCellDef> Amount </th>
-          <td mat-cell *matCellDef="let element"> {{element.totalAmount | currency}} </td>
+          <td mat-cell *matCellDef="let element"> {{element.totalAmount | storeCurrency}} </td>
         </ng-container>
 
         <ng-container matColumnDef="status">
@@ -50,6 +76,116 @@
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+      </table>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Menu Management Section -->
+  <mat-card class="table-card">
+    <mat-card-header>
+      <mat-card-title>Menu Management ({{ editingProductId ? 'Edit Item' : 'Add New Item' }})</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="menu-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Item Name</mat-label>
+          <input matInput [(ngModel)]="productForm.name" placeholder="e.g. Paneer Pizza" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Price ({{selectedCurrency}})</mat-label>
+          <input matInput type="number" [(ngModel)]="productForm.price" min="0" step="0.01" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Stock</mat-label>
+          <input matInput type="number" [(ngModel)]="productForm.stockQuantity" min="0" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Category</mat-label>
+          <mat-select [(ngModel)]="productForm.categoryId">
+            <mat-option *ngFor="let c of categories" [value]="c.id">{{c.name}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Brand</mat-label>
+          <mat-select [(ngModel)]="productForm.brandId">
+            <mat-option *ngFor="let b of brands" [value]="b.id">{{b.name}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Packaging</mat-label>
+          <mat-select [(ngModel)]="productForm.packagingId">
+            <mat-option *ngFor="let p of packagings" [value]="p.id">{{p.name}}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="wide-field">
+          <mat-label>Description</mat-label>
+          <input matInput [(ngModel)]="productForm.description" placeholder="Short description" />
+        </mat-form-field>
+
+        <div class="wide-field image-upload-row">
+          <mat-form-field appearance="outline" class="image-url-input">
+            <mat-label>Image URL (or upload below)</mat-label>
+            <input matInput [(ngModel)]="productForm.imageUrl" />
+          </mat-form-field>
+
+          <input type="file" #fileInput accept="image/*" (change)="onImageSelected($event)" hidden />
+          <button mat-stroked-button color="accent" type="button" (click)="fileInput.click()" [disabled]="uploadingImage">
+            {{ uploadingImage ? 'Uploading...' : 'Upload Image' }}
+          </button>
+
+          <img *ngIf="productForm.imageUrl" [src]="productForm.imageUrl" alt="Preview" class="image-preview" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button mat-raised-button color="primary" (click)="saveProduct()">
+          {{ editingProductId ? 'Update Item' : 'Add Item to Menu' }}
+        </button>
+        <button mat-button *ngIf="editingProductId" (click)="cancelEdit()">Cancel</button>
+      </div>
+
+      <table mat-table [dataSource]="products" class="menu-table">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef> Name </th>
+          <td mat-cell *matCellDef="let item"> {{item.name}} </td>
+        </ng-container>
+
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef> Category </th>
+          <td mat-cell *matCellDef="let item"> {{item.categoryName}} </td>
+        </ng-container>
+
+        <ng-container matColumnDef="brand">
+          <th mat-header-cell *matHeaderCellDef> Brand </th>
+          <td mat-cell *matCellDef="let item"> {{item.brandName}} </td>
+        </ng-container>
+
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef> Price </th>
+          <td mat-cell *matCellDef="let item"> {{item.price | storeCurrency}} </td>
+        </ng-container>
+
+        <ng-container matColumnDef="stock">
+          <th mat-header-cell *matHeaderCellDef> Stock </th>
+          <td mat-cell *matCellDef="let item"> {{item.stockQuantity}} </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef> Actions </th>
+          <td mat-cell *matCellDef="let item">
+            <button mat-button color="primary" (click)="editProduct(item)">Edit</button>
+            <button mat-button color="warn" (click)="deleteProduct(item.id)">Delete</button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="menuColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: menuColumns;"></tr>
       </table>
     </mat-card-content>
   </mat-card>

@@ -1,23 +1,41 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
 import { OrderService } from '../../../services/order.service';
 import { AuthService } from '../../../services/auth.service';
 import { Order, OrderStatus } from '../../../models/order.model';
+import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
 @Component({
   selector: 'app-order-history',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatTableModule, MatChipsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatCardModule,
+    MatTableModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    StoreCurrencyPipe
+  ],
   templateUrl: './order-history.component.html',
   styleUrls: ['./order-history.component.css']
 })
 export class OrderHistoryComponent implements OnInit {
   orders: Order[] = [];
-  displayedColumns: string[] = ['id', 'date', 'amount', 'status', 'items'];
+  filteredOrders: Order[] = [];
+  displayedColumns: string[] = ['tokenNumber', 'date', 'amount', 'status', 'items'];
   OrderStatus = OrderStatus;
+  selectedDate = '';
+  searchToken = '';
 
   constructor(private orderService: OrderService, private authService: AuthService) {}
 
@@ -26,8 +44,30 @@ export class OrderHistoryComponent implements OnInit {
     if (user) {
       this.orderService.getOrdersForUser(user.id).subscribe(data => {
         this.orders = data;
+        this.applyFilter();
       });
     }
+  }
+
+  applyFilter() {
+    const tokenTerm = this.searchToken.trim().replace('#', '');
+    this.filteredOrders = this.orders.filter(o => {
+      const d = new Date(o.orderDate);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const orderDateStr = `${yyyy}-${mm}-${dd}`;
+
+      const matchesDate = !this.selectedDate || orderDateStr === this.selectedDate;
+      const matchesToken = !tokenTerm || String(o.tokenNumber) === tokenTerm;
+      return matchesDate && matchesToken;
+    });
+  }
+
+  clearFilter() {
+    this.selectedDate = '';
+    this.searchToken = '';
+    this.applyFilter();
   }
 
   getStatusName(status: OrderStatus): string {

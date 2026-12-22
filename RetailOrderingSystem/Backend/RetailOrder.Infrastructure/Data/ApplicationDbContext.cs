@@ -17,6 +17,7 @@ namespace RetailOrder.Infrastructure.Data
         public DbSet<Packaging> Packagings { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<StoreSetting> StoreSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

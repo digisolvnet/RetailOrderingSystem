@@ -12,12 +12,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { ProductService } from '../../../services/product.service';
 import { CartService } from '../../../services/cart.service';
 import { Product } from '../../../models/product.model';
+import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
 @Component({
   selector: 'app-product-list',
   standalone: true,
   imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatGridListModule, MatSnackBarModule,
-    FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule
+    FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, StoreCurrencyPipe
   ],
   templateUrl: './product-list.component.html',
   styleUrls: ['./product-list.component.css']

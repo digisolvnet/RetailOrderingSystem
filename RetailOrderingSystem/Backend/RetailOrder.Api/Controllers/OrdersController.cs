@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using RetailOrder.Core.DTOs;
 using RetailOrder.Core.Enums;
 using RetailOrder.Core.Interfaces;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -37,17 +38,17 @@ namespace RetailOrder.Api.Controllers
         }
 
         [HttpGet("user/{userId}")]
-        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetOrdersForUser(int userId)
+        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetOrdersForUser(int userId, [FromQuery] DateTime? date = null)
         {
-            var orders = await _orderService.GetOrdersForUserAsync(userId);
+            var orders = await _orderService.GetOrdersForUserAsync(userId, date);
             return Ok(orders);
         }
 
         [HttpGet]
         [Authorize(Roles = "Admin,Staff")]
-        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAllOrders()
+        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAllOrders([FromQuery] DateTime? date = null)
         {
-            var orders = await _orderService.GetAllOrdersAsync();
+            var orders = await _orderService.GetAllOrdersAsync(date);
             return Ok(orders);
         }
 

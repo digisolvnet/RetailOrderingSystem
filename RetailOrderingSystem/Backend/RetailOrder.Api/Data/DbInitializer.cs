@@ -13,6 +13,29 @@ namespace RetailOrder.Api.Data
         {
             await context.Database.MigrateAsync();
 
+            await context.Database.ExecuteSqlRawAsync(@"
+IF COL_LENGTH('Orders', 'TokenNumber') IS NULL
+BEGIN
+    ALTER TABLE Orders ADD TokenNumber INT NOT NULL CONSTRAINT DF_Orders_TokenNumber DEFAULT 0;
+END
+");
+
+            await context.Database.ExecuteSqlRawAsync(@"
+IF EXISTS (SELECT 1 FROM Orders WHERE TokenNumber = 0)
+BEGIN
+    DECLARE @maxToken INT = (SELECT ISNULL(MAX(TokenNumber), 0) FROM Orders);
+    ;WITH Numbered AS (
+        SELECT Id, ROW_NUMBER() OVER (ORDER BY Id) AS rn
+        FROM Orders
+        WHERE TokenNumber = 0
+    )
+    UPDATE o
+    SET o.TokenNumber = @maxToken + n.rn
+    FROM Orders o
+    INNER JOIN Numbered n ON o.Id = n.Id;
+END
+");
+
             if (!context.Users.Any(u => u.Username == "admin"))
             {
                 var adminPassword = BCrypt.Net.BCrypt.HashPassword("Admin@123");
@@ -27,6 +50,34 @@ namespace RetailOrder.Api.Data
 
                 await context.SaveChangesAsync();
             }
+
+            var newCategories = new[]
+            {
+                new Category { Name = "Momos", Description = "Steamed & fried momos" },
+                new Category { Name = "Noodles", Description = "Hot & spicy noodles" },
+                new Category { Name = "Chap", Description = "Soya chap & rolls" },
+                new Category { Name = "Meals", Description = "Combo meals & platters" }
+            };
+
+            foreach (var cat in newCategories)
+            {
+                if (!context.Categories.Any(c => c.Name == cat.Name))
+                {
+                    context.Categories.Add(cat);
+                }
+            }
+            await context.SaveChangesAsync();
+
+            await context.Database.ExecuteSqlRawAsync(@"
+IF OBJECT_ID('StoreSettings', 'U') IS NULL
+BEGIN
+    CREATE TABLE StoreSettings (
+        Id INT NOT NULL PRIMARY KEY,
+        CurrencyCode NVARCHAR(10) NOT NULL
+    );
+    INSERT INTO StoreSettings (Id, CurrencyCode) VALUES (1, 'USD');
+END
+");
         }
     }
 }

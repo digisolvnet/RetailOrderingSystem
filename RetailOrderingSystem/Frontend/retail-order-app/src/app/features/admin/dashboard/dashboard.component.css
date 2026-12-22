@@ -26,3 +26,42 @@
 table {
   width: 100%;
 }
+
+.menu-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.wide-field {
+  grid-column: span 3;
+}
+
+.form-actions {
+  margin-bottom: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+.menu-table {
+  margin-top: 12px;
+}
+
+.image-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.image-url-input {
+  flex: 1;
+}
+
+.image-preview {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+}

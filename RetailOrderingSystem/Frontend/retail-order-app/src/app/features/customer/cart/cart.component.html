@@ -8,14 +8,14 @@
           <mat-list-item class="cart-item">
             <img matListItemAvatar [src]="item.product.imageUrl" alt="Product Image">
             <h3 matListItemTitle>{{item.product.name}}</h3>
-            <p matListItemLine>{{item.product.price | currency}}</p>
+            <p matListItemLine>{{item.product.price | storeCurrency}}</p>
             
             <div class="actions">
               <button mat-icon-button color="primary" (click)="decreaseQuantity(item)"><mat-icon>remove</mat-icon></button>
               <span class="quantity">{{item.quantity}}</span>
               <button mat-icon-button color="primary" (click)="increaseQuantity(item)"><mat-icon>add</mat-icon></button>
               
-              <span class="item-total">{{(item.product.price * item.quantity) | currency}}</span>
+              <span class="item-total">{{(item.product.price * item.quantity) | storeCurrency}}</span>
               
               <button mat-icon-button color="warn" (click)="removeItem(item)"><mat-icon>delete</mat-icon></button>
             </div>
@@ -25,7 +25,7 @@
       </mat-list>
 
       <div class="cart-summary">
-        <h3>Total: {{total | currency}}</h3>
+        <h3>Total: {{total | storeCurrency}}</h3>
         <button mat-raised-button color="primary" routerLink="/checkout" class="checkout-btn">Proceed to Checkout</button>
       </div>
     </mat-card>

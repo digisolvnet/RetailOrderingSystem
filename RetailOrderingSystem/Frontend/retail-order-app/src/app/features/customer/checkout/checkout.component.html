@@ -1,5 +1,5 @@
 <div class="checkout-container">
-  <mat-card>
+  <mat-card *ngIf="!placedOrder">
     <mat-card-header>
       <mat-card-title>Checkout</mat-card-title>
       <mat-card-subtitle>Review your order</mat-card-subtitle>
@@ -9,21 +9,112 @@
       <mat-list>
         <mat-list-item *ngFor="let item of items">
           <span matListItemTitle>{{item.product.name}} x {{item.quantity}}</span>
-          <span matListItemLine>{{(item.product.price * item.quantity) | currency}}</span>
+          <span matListItemLine>{{(item.product.price * item.quantity) | storeCurrency}}</span>
         </mat-list-item>
       </mat-list>
 
       <div class="total-section">
-        <h3>Total Amount: {{total | currency}}</h3>
+        <h3>Total Amount: {{total | storeCurrency}}</h3>
+      </div>
+
+      <div class="payment-section">
+        <h4>Select Payment Method (Demo)</h4>
+        <mat-radio-group [(ngModel)]="paymentMethod" class="payment-radio-group">
+          <mat-radio-button value="upi">UPI (Google Pay / PhonePe / Paytm)</mat-radio-button>
+          <mat-radio-button value="card">Credit / Debit Card</mat-radio-button>
+          <mat-radio-button value="cod">Cash on Delivery (COD)</mat-radio-button>
+        </mat-radio-group>
+
+        <div *ngIf="paymentMethod === 'upi'" class="payment-fields">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>UPI ID</mat-label>
+            <input matInput [(ngModel)]="upiId" placeholder="e.g. name@okaxis" />
+          </mat-form-field>
+        </div>
+
+        <div *ngIf="paymentMethod === 'card'" class="payment-fields">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Card Number</mat-label>
+            <input matInput [(ngModel)]="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
+          </mat-form-field>
+          <div class="card-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Expiry (MM/YY)</mat-label>
+              <input matInput [(ngModel)]="cardExpiry" placeholder="12/28" maxlength="5" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>CVV</mat-label>
+              <input matInput [(ngModel)]="cardCvv" type="password" placeholder="123" maxlength="4" />
+            </mat-form-field>
+          </div>
+        </div>
+
+        <div *ngIf="paymentMethod === 'cod'" class="cod-note">
+          Pay {{total | storeCurrency}} in cash or UPI when your order arrives.
+        </div>
       </div>
     </mat-card-content>
 
     <mat-card-actions align="end">
-      <button mat-button routerLink="/cart">Back to Cart</button>
-      <button mat-raised-button color="primary" (click)="placeOrder()" [disabled]="loading || items.length === 0">
-        <mat-spinner diameter="20" *ngIf="loading"></mat-spinner>
-        <span *ngIf="!loading">Confirm Order</span>
+      <button mat-button routerLink="/cart" [disabled]="loading">Back to Cart</button>
+      <button mat-raised-button color="primary" (click)="placeOrder()" [disabled]="loading || items.length === 0 || !isPaymentValid()">
+        <mat-spinner diameter="20" *ngIf="loading" class="inline-spinner"></mat-spinner>
+        <span *ngIf="loading">{{paymentStatusText}}</span>
+        <span *ngIf="!loading">{{ paymentMethod === 'cod' ? 'Confirm Order' : 'Pay ' + (total | storeCurrency) }}</span>
       </button>
+    </mat-card-actions>
+  </mat-card>
+
+  <!-- Final Bill / Receipt View -->
+  <mat-card *ngIf="placedOrder" class="bill-card">
+    <div class="bill-header">
+      <h2>🍕 RetailOrder</h2>
+      <p class="bill-subtitle">FINAL ORDER BILL</p>
+      <div class="token-badge">
+        <span class="token-label">TOKEN NUMBER</span>
+        <span class="token-value">#{{placedOrder.tokenNumber}}</span>
+      </div>
+    </div>
+
+    <mat-card-content>
+      <div class="bill-meta">
+        <div><strong>Order / Token #:</strong> #{{placedOrder.tokenNumber}}</div>
+        <div><strong>Date:</strong> {{placedOrder.orderDate | date:'medium'}}</div>
+        <div><strong>Payment:</strong> {{placedPaymentLabel}}</div>
+        <div><strong>Status:</strong> Confirmed</div>
+      </div>
+
+      <table class="bill-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th class="num">Qty</th>
+            <th class="num">Price</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of placedOrder.items">
+            <td>{{item.productName}}</td>
+            <td class="num">{{item.quantity}}</td>
+            <td class="num">{{item.unitPrice | storeCurrency}}</td>
+            <td class="num">{{(item.unitPrice * item.quantity) | storeCurrency}}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="bill-grand-total">
+        <span>Grand Total</span>
+        <span>{{placedOrder.totalAmount | storeCurrency}}</span>
+      </div>
+
+      <p class="bill-footer-note">Please show Token #{{placedOrder.tokenNumber}} at the counter to collect your order.</p>
+    </mat-card-content>
+
+    <mat-card-actions align="end" class="no-print">
+      <button mat-stroked-button (click)="printBill()">Print Bill</button>
+      <button mat-button routerLink="/order-history">Order History</button>
+      <button mat-raised-button color="primary" routerLink="/">Order More</button>
     </mat-card-actions>
   </mat-card>
 </div>

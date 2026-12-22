@@ -7,11 +7,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatDividerModule } from '@angular/material/divider';
 import { CartService, CartItem } from '../../../services/cart.service';
+import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatListModule, MatDividerModule],
+  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatListModule, MatDividerModule, StoreCurrencyPipe],
   templateUrl: './cart.component.html',
   styleUrls: ['./cart.component.css']
 })

@@ -24,9 +24,16 @@ namespace RetailOrder.Services.Implementations
 
         public async Task<OrderDto> CreateOrderAsync(CreateOrderDto createOrderDto)
         {
+            var today = DateTime.Today;
+            var tomorrow = today.AddDays(1);
+            var maxTodayToken = await _context.Orders
+                .Where(o => o.OrderDate >= today && o.OrderDate < tomorrow)
+                .MaxAsync(o => (int?)o.TokenNumber) ?? 0;
+
             var order = new Order
             {
                 UserId = createOrderDto.UserId,
+                TokenNumber = maxTodayToken + 1,
                 OrderDate = DateTime.Now,
                 Status = OrderStatus.Pending,
                 TotalAmount = 0
@@ -64,11 +71,21 @@ namespace RetailOrder.Services.Implementations
             return await GetOrderByIdAsync(order.Id) ?? throw new Exception("Order creation failed");
         }
 
-        public async Task<IReadOnlyList<OrderDto>> GetAllOrdersAsync()
+        public async Task<IReadOnlyList<OrderDto>> GetAllOrdersAsync(DateTime? date = null)
         {
-            var orders = await _context.Orders
+            var query = _context.Orders
                 .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Product)
+                .AsQueryable();
+
+            if (date.HasValue)
+            {
+                var dayStart = date.Value.Date;
+                var dayEnd = dayStart.AddDays(1);
+                query = query.Where(o => o.OrderDate >= dayStart && o.OrderDate < dayEnd);
+            }
+
+            var orders = await query
                 .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
 
@@ -86,12 +103,22 @@ namespace RetailOrder.Services.Implementations
             return MapToDto(order);
         }
 
-        public async Task<IReadOnlyList<OrderDto>> GetOrdersForUserAsync(int userId)
+        public async Task<IReadOnlyList<OrderDto>> GetOrdersForUserAsync(int userId, DateTime? date = null)
         {
-            var orders = await _context.Orders
+            var query = _context.Orders
                 .Where(o => o.UserId == userId)
                 .Include(o => o.OrderItems)
                 .ThenInclude(oi => oi.Product)
+                .AsQueryable();
+
+            if (date.HasValue)
+            {
+                var dayStart = date.Value.Date;
+                var dayEnd = dayStart.AddDays(1);
+                query = query.Where(o => o.OrderDate >= dayStart && o.OrderDate < dayEnd);
+            }
+
+            var orders = await query
                 .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
 
@@ -114,6 +141,7 @@ namespace RetailOrder.Services.Implementations
             return new OrderDto
             {
                 Id = order.Id,
+                TokenNumber = order.TokenNumber,
                 UserId = order.UserId,
                 OrderDate = order.OrderDate,
                 TotalAmount = order.TotalAmount,

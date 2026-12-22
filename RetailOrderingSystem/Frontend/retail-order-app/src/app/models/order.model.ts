@@ -15,6 +15,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number;
+  tokenNumber: number;
   userId: number;
   orderDate: Date;
   totalAmount: number;

@@ -10,6 +10,7 @@ namespace RetailOrder.Core.Entities
         public User User { get; set; } = null!;
 
         public DateTime OrderDate { get; set; } = DateTime.UtcNow;
+        public int TokenNumber { get; set; }
         public decimal TotalAmount { get; set; }
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
