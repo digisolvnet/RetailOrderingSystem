@@ -1,0 +1,38 @@
+# Template Docker Compose for an isolated store instance
+# Usage: docker compose -f docker-compose.store.yml -p momosking up -d
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD:-StrongPass@123}"
+    volumes:
+      - store_db_data:/var/opt/mssql
+
+  api:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=RetailOrderDb_${STORE_KEY:-store1};User Id=sa;Password=${DB_PASSWORD:-StrongPass@123};TrustServerCertificate=True;"
+      AllowedOrigin: "http://localhost:${WEB_PORT:-4201}"
+      StoreConfig__ShopName: "${SHOP_NAME:-My Store}"
+      StoreConfig__CurrencyCode: "${CURRENCY_CODE:-INR}"
+    ports:
+      - "${API_PORT:-5281}:8080"
+    depends_on:
+      - sqlserver
+
+  web:
+    build:
+      context: ./Frontend/retail-order-app
+      dockerfile: Dockerfile
+    ports:
+      - "${WEB_PORT:-4201}:80"
+    depends_on:
+      - api
+
+volumes:
+  store_db_data:

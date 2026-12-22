@@ -25,3 +25,6 @@ bld/
 node_modules/
 dist/
 .angular/
+
+# Local store instances
+instances/

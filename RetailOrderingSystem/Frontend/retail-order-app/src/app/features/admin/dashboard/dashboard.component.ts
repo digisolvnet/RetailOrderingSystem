@@ -11,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { OrderService } from '../../../services/order.service';
 import { ProductService } from '../../../services/product.service';
-import { CurrencyService } from '../../../services/currency.service';
+import { CurrencyService, StoreInstance } from '../../../services/currency.service';
 import { RealtimeService } from '../../../services/realtime.service';
 import { Order } from '../../../models/order.model';
 import { LookupItem, Product, SaveProduct } from '../../../models/product.model';
@@ -47,6 +47,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   products: Product[] = [];
   menuColumns: string[] = ['name', 'category', 'brand', 'price', 'stock', 'actions'];
+  instances: StoreInstance[] = [];
+  instanceColumns: string[] = ['shopName', 'currencyCode', 'database', 'webUrl', 'apiUrl'];
+  newInstance = {
+    shopName: '',
+    storeKey: '',
+    currencyCode: 'INR',
+    apiPort: 5283,
+    webPort: 4203
+  };
   categories: LookupItem[] = [];
   brands: LookupItem[] = [];
   packagings: LookupItem[] = [];
@@ -97,6 +106,34 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.categories = lookups.categories;
       this.brands = lookups.brands;
       this.packagings = lookups.packagings;
+    });
+
+    this.currencyService.getStoreInstances().subscribe(data => {
+      this.instances = data;
+    });
+  }
+
+  createInstance() {
+    if (!this.newInstance.shopName.trim()) {
+      this.snackBar.open('Please enter a Shop Name.', 'Close', { duration: 3000 });
+      return;
+    }
+    if (!this.newInstance.storeKey.trim()) {
+      this.newInstance.storeKey = this.newInstance.shopName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+    this.currencyService.createStoreInstance(this.newInstance).subscribe({
+      next: (created) => {
+        this.instances = [...this.instances, created];
+        this.snackBar.open(`Instance & Docker config created for ${created.shopName}!`, 'Close', { duration: 4000 });
+        this.newInstance = {
+          shopName: '',
+          storeKey: '',
+          currencyCode: 'INR',
+          apiPort: this.newInstance.apiPort + 1,
+          webPort: this.newInstance.webPort + 1
+        };
+      },
+      error: () => this.snackBar.open('Failed to create store instance.', 'Close', { duration: 3000 })
     });
   }
 

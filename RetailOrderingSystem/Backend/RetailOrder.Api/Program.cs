@@ -59,8 +59,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddCors(options =>
 {
+    var allowedOrigin = builder.Configuration["AllowedOrigin"] ?? "http://localhost:4200";
     options.AddPolicy("AllowAngularApp",
-        builder => builder.WithOrigins("http://localhost:4200")
+        builder => builder.WithOrigins(allowedOrigin, "http://localhost:4200")
                           .AllowAnyMethod()
                           .AllowAnyHeader()
                           .AllowCredentials());
@@ -90,7 +91,7 @@ app.MapHub<StoreHub>("/hubs/store");
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await DbInitializer.SeedUsersAsync(context);
+    await DbInitializer.SeedUsersAsync(context, builder.Configuration);
 }
 
 app.Run();

@@ -1,5 +1,5 @@
 <mat-toolbar color="primary" class="header-toolbar">
-  <span class="logo" routerLink="/">🍕 RetailOrder</span>
+  <span class="logo" routerLink="/">🍕 {{ (currencyService.shopName$ | async) || 'RetailOrder' }}</span>
   <span class="spacer"></span>
 
   <div class="nav-links">

@@ -68,7 +68,7 @@
   <!-- Final Bill / Receipt View -->
   <mat-card *ngIf="placedOrder" class="bill-card">
     <div class="bill-header">
-      <h2>🍕 RetailOrder</h2>
+      <h2>🍕 {{ (currencyService.shopName$ | async) || 'RetailOrder' }}</h2>
       <p class="bill-subtitle">FINAL ORDER BILL</p>
       <div class="token-badge">
         <span class="token-label">TOKEN NUMBER</span>

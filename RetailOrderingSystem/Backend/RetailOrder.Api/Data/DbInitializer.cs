@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using RetailOrder.Core.Entities;
 using RetailOrder.Core.Enums;
 using RetailOrder.Infrastructure.Data;
@@ -9,7 +10,7 @@ namespace RetailOrder.Api.Data
 {
     public static class DbInitializer
     {
-        public static async Task SeedUsersAsync(ApplicationDbContext context)
+        public static async Task SeedUsersAsync(ApplicationDbContext context, IConfiguration configuration)
         {
             await context.Database.MigrateAsync();
 
@@ -68,14 +69,31 @@ END
             }
             await context.SaveChangesAsync();
 
+            var defaultShopName = (configuration["StoreConfig:ShopName"] ?? "RetailOrder").Replace("'", "''");
+            var defaultCurrency = (configuration["StoreConfig:CurrencyCode"] ?? "USD").Replace("'", "''");
+
             await context.Database.ExecuteSqlRawAsync(@"
 IF OBJECT_ID('StoreSettings', 'U') IS NULL
 BEGIN
     CREATE TABLE StoreSettings (
         Id INT NOT NULL PRIMARY KEY,
+        ShopName NVARCHAR(100) NOT NULL DEFAULT 'RetailOrder',
         CurrencyCode NVARCHAR(10) NOT NULL
     );
-    INSERT INTO StoreSettings (Id, CurrencyCode) VALUES (1, 'USD');
+END
+");
+
+            await context.Database.ExecuteSqlRawAsync($@"
+IF COL_LENGTH('StoreSettings', 'ShopName') IS NULL
+BEGIN
+    ALTER TABLE StoreSettings ADD ShopName NVARCHAR(100) NOT NULL CONSTRAINT DF_StoreSettings_ShopName DEFAULT N'{defaultShopName}';
+END
+");
+
+            await context.Database.ExecuteSqlRawAsync($@"
+IF NOT EXISTS (SELECT 1 FROM StoreSettings WHERE Id = 1)
+BEGIN
+    INSERT INTO StoreSettings (Id, ShopName, CurrencyCode) VALUES (1, N'{defaultShopName}', N'{defaultCurrency}');
 END
 ");
         }

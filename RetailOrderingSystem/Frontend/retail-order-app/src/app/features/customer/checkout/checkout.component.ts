@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { CartService } from '../../../services/cart.service';
 import { OrderService } from '../../../services/order.service';
 import { AuthService } from '../../../services/auth.service';
+import { CurrencyService } from '../../../services/currency.service';
 import { CreateOrder, CreateOrderItem, Order } from '../../../models/order.model';
 import { StoreCurrencyPipe } from '../../../pipes/store-currency.pipe';
 
@@ -56,6 +57,7 @@ export class CheckoutComponent implements OnInit {
     private cartService: CartService,
     private orderService: OrderService,
     private authService: AuthService,
+    public currencyService: CurrencyService,
     private router: Router,
     private snackBar: MatSnackBar
   ) {}

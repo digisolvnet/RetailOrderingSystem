@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatBadgeModule } from '@angular/material/badge';
 import { AuthService } from '../../services/auth.service';
 import { CartService } from '../../services/cart.service';
+import { CurrencyService } from '../../services/currency.service';
 
 @Component({
   selector: 'app-header',
@@ -18,7 +19,11 @@ import { CartService } from '../../services/cart.service';
 export class HeaderComponent {
   cartItemCount = 0;
 
-  constructor(public authService: AuthService, public cartService: CartService) {
+  constructor(
+    public authService: AuthService,
+    public cartService: CartService,
+    public currencyService: CurrencyService
+  ) {
     this.cartService.items$.subscribe(items => {
       this.cartItemCount = items.reduce((acc, curr) => acc + curr.quantity, 0);
     });
