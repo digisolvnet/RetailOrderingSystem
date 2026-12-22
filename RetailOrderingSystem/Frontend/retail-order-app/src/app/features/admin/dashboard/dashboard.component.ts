@@ -48,13 +48,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   products: Product[] = [];
   menuColumns: string[] = ['name', 'category', 'brand', 'price', 'stock', 'actions'];
   instances: StoreInstance[] = [];
-  instanceColumns: string[] = ['shopName', 'currencyCode', 'database', 'webUrl', 'apiUrl'];
+  instanceColumns: string[] = ['shopName', 'currencyCode', 'database', 'webUrl', 'apiUrl', 'actions'];
   newInstance = {
     shopName: '',
     storeKey: '',
     currencyCode: 'INR',
     apiPort: 5283,
-    webPort: 4203
+    webPort: 4203,
+    domain: '',
+    autoStart: true
   };
   categories: LookupItem[] = [];
   brands: LookupItem[] = [];
@@ -130,10 +132,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
           storeKey: '',
           currencyCode: 'INR',
           apiPort: this.newInstance.apiPort + 1,
-          webPort: this.newInstance.webPort + 1
+          webPort: this.newInstance.webPort + 1,
+          domain: '',
+          autoStart: true
         };
       },
       error: () => this.snackBar.open('Failed to create store instance.', 'Close', { duration: 3000 })
+    });
+  }
+
+  deployInstance(storeKey: string) {
+    this.currencyService.deployStoreInstance(storeKey).subscribe({
+      next: (res) => this.snackBar.open(res.message, 'Close', { duration: 3500 }),
+      error: (err) => this.snackBar.open(err.error?.message || 'Deploy failed.', 'Close', { duration: 3500 })
     });
   }
 

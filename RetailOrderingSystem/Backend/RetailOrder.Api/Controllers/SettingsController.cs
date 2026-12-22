@@ -7,8 +7,10 @@ using RetailOrder.Api.Hubs;
 using RetailOrder.Core.Entities;
 using RetailOrder.Infrastructure.Data;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -247,25 +249,158 @@ namespace RetailOrder.Api.Controllers
 ";
             System.IO.File.WriteAllText(Path.Combine(instanceDir, "docker-compose.yml"), dockerCompose);
 
+            var statusMessage = "Created";
+            if (dto.AutoStart)
+            {
+                statusMessage = TryLaunchInstance(rootDir, instanceDir, cleanKey, shopName, currency, apiPort, webPort, dbName, dto.Domain);
+            }
+
             return Ok(new StoreInstanceDto
             {
                 StoreKey = cleanKey,
                 ShopName = shopName,
                 CurrencyCode = currency,
                 Database = dbName,
-                WebUrl = $"http://localhost:{webPort}",
-                ApiUrl = $"http://localhost:{apiPort}"
+                WebUrl = string.IsNullOrWhiteSpace(dto.Domain) ? $"http://localhost:{webPort}" : $"https://{dto.Domain}",
+                ApiUrl = $"http://localhost:{apiPort}",
+                Status = statusMessage
             });
         }
-    }
 
-    public class CreateStoreInstanceDto
-    {
-        public string ShopName { get; set; } = string.Empty;
-        public string StoreKey { get; set; } = string.Empty;
-        public string CurrencyCode { get; set; } = "INR";
-        public int ApiPort { get; set; } = 5283;
-        public int WebPort { get; set; } = 4203;
+        [Authorize(Roles = "Admin")]
+        [HttpPost("instances/{storeKey}/deploy")]
+        public ActionResult<object> DeployStoreInstance(string storeKey)
+        {
+            var cleanKey = new string((storeKey ?? "").Trim().ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_').ToArray());
+            var dir = new DirectoryInfo(_env.ContentRootPath);
+            string? rootDir = null;
+            while (dir != null)
+            {
+                if (Directory.Exists(Path.Combine(dir.FullName, "instances")))
+                {
+                    rootDir = dir.FullName;
+                    break;
+                }
+                dir = dir.Parent;
+            }
+            if (rootDir == null) return NotFound(new { message = "Instances directory not found." });
+
+            var instanceDir = Path.Combine(rootDir, "instances", cleanKey);
+            if (!Directory.Exists(instanceDir)) return NotFound(new { message = "Instance not found." });
+
+            var composePath = Path.Combine(instanceDir, "docker-compose.yml");
+            if (HasDocker() && System.IO.File.Exists(composePath))
+            {
+                StartDetached("docker", $"compose -f \"{composePath}\" -p {cleanKey} up -d --build", instanceDir);
+                return Ok(new { message = $"Docker deployment started for {cleanKey}." });
+            }
+
+            var startBackend = Path.Combine(instanceDir, "start-backend.ps1");
+            var startFrontend = Path.Combine(instanceDir, "start-frontend.ps1");
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && System.IO.File.Exists(startBackend))
+            {
+                StartDetached("powershell", $"-ExecutionPolicy Bypass -File \"{startBackend}\"", instanceDir);
+                if (System.IO.File.Exists(startFrontend))
+                {
+                    StartDetached("powershell", $"-ExecutionPolicy Bypass -File \"{startFrontend}\"", instanceDir);
+                }
+                return Ok(new { message = $"Local Windows instance started for {cleanKey}." });
+            }
+
+            return BadRequest(new { message = "Neither Docker nor local launch scripts were found." });
+        }
+
+        private static bool HasDocker()
+        {
+            try
+            {
+                var p = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "docker",
+                    Arguments = "--version",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                p?.WaitForExit(2000);
+                return p != null && p.ExitCode == 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string TryLaunchInstance(string rootDir, string instanceDir, string cleanKey, string shopName, string currency, int apiPort, int webPort, string dbName, string? domain)
+        {
+            if (HasDocker())
+            {
+                var deployScript = Path.Combine(rootDir, "deploy", "deploy-store.sh");
+                if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && System.IO.File.Exists(deployScript))
+                {
+                    StartDetached("bash", $"\"{deployScript}\" \"{shopName}\" {cleanKey} {currency} {apiPort} {webPort} {domain ?? ""}", rootDir);
+                    return "Docker + Auto-SSL Deploying";
+                }
+                var composePath = Path.Combine(instanceDir, "docker-compose.yml");
+                StartDetached("docker", $"compose -f \"{composePath}\" -p {cleanKey} up -d --build", instanceDir);
+                return "Docker Deploying";
+            }
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                var apiBuildDir = Path.Combine(rootDir, "Backend", "RetailOrder.Api", "bin", "Debug", "net8.0");
+                var instanceApiDir = Path.Combine(instanceDir, "api");
+                if (Directory.Exists(apiBuildDir))
+                {
+                    Directory.CreateDirectory(instanceApiDir);
+                    foreach (var file in Directory.GetFiles(apiBuildDir, "*", SearchOption.AllDirectories))
+                    {
+                        var rel = Path.GetRelativePath(apiBuildDir, file);
+                        var dest = Path.Combine(instanceApiDir, rel);
+                        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                        System.IO.File.Copy(file, dest, true);
+                    }
+
+                    var startBackend = $@"$env:ASPNETCORE_ENVIRONMENT = ""Development""
+$env:ASPNETCORE_URLS = ""http://localhost:{apiPort}""
+$env:ConnectionStrings__DefaultConnection = ""Server=(localdb)\v11.0;Database={dbName};Trusted_Connection=True;MultipleActiveResultSets=true;Encrypt=False;""
+$env:AllowedOrigin = ""http://localhost:{webPort}""
+$env:StoreConfig__ShopName = ""{shopName}""
+$env:StoreConfig__CurrencyCode = ""{currency}""
+Set-Location ""{instanceDir}""
+dotnet ""{instanceApiDir}\RetailOrder.Api.dll""
+";
+                    var startBackendPath = Path.Combine(instanceDir, "start-backend.ps1");
+                    System.IO.File.WriteAllText(startBackendPath, startBackend);
+
+                    var frontendDir = Path.Combine(rootDir, "Frontend", "retail-order-app");
+                    var startFrontend = $@"Set-Location ""{frontendDir}""
+npx ng serve --port {webPort} --proxy-config ""{instanceDir}\proxy.conf.json""
+";
+                    var startFrontendPath = Path.Combine(instanceDir, "start-frontend.ps1");
+                    System.IO.File.WriteAllText(startFrontendPath, startFrontend);
+
+                    StartDetached("powershell", $"-ExecutionPolicy Bypass -File \"{startBackendPath}\"", instanceDir);
+                    StartDetached("powershell", $"-ExecutionPolicy Bypass -File \"{startFrontendPath}\"", instanceDir);
+                    return "Launched Locally";
+                }
+            }
+
+            return "Config Created";
+        }
+
+        private static void StartDetached(string fileName, string args, string workingDir)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = fileName,
+                Arguments = args,
+                WorkingDirectory = workingDir,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+        }
     }
 
     public class StoreInstanceDto
@@ -276,6 +411,18 @@ namespace RetailOrder.Api.Controllers
         public string Database { get; set; } = string.Empty;
         public string WebUrl { get; set; } = string.Empty;
         public string ApiUrl { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+    }
+
+    public class CreateStoreInstanceDto
+    {
+        public string ShopName { get; set; } = string.Empty;
+        public string StoreKey { get; set; } = string.Empty;
+        public string CurrencyCode { get; set; } = "INR";
+        public int ApiPort { get; set; } = 5283;
+        public int WebPort { get; set; } = 4203;
+        public string? Domain { get; set; }
+        public bool AutoStart { get; set; } = true;
     }
 
     public class UpdateCurrencyDto

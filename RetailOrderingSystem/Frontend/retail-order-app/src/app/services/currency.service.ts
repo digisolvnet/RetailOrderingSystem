@@ -73,7 +73,13 @@ export class CurrencyService {
     currencyCode: string;
     apiPort: number;
     webPort: number;
+    domain?: string;
+    autoStart?: boolean;
   }): Observable<StoreInstance> {
     return this.http.post<StoreInstance>(`${environment.apiUrl}/settings/instances`, payload);
+  }
+
+  deployStoreInstance(storeKey: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${environment.apiUrl}/settings/instances/${storeKey}/deploy`, {});
   }
 }
